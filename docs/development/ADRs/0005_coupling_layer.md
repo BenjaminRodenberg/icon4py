@@ -498,7 +498,9 @@ coupling = ["icon4py-common[coupling]"]
   unchanged.
 - An ICON4Py atmosphere can take the place of Fortran ICON-A in an existing coupled setup, given the same field names
   and the same `coupling.yaml`. Until ICON4Py has an ocean of its own, coupling to Fortran ICON-O is how ICON4Py runs in
-  an atmosphere-ocean setup; this needs the `Ocean` partner, which is still a stub.
+  an atmosphere-ocean setup; this needs the `Ocean` partner, which is still a stub. ICON is then built against an
+  external YAC 3.22 (`--with-external-yac`), so that both components run the same YAC version, until the YAC bundled
+  with ICON is 3.22 or newer.
 - Coupling forces the order "coupling, then grid" in `main.py`. A coupled run cannot reuse a grid manager built before
   the coupling started.
 - On GPU every exchange copies through host memory. With exchanges at most once per time step on surface fields, this is
