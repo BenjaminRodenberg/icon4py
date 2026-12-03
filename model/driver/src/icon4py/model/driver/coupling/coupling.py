@@ -29,7 +29,7 @@ import logging
 import pathlib
 import types
 import typing
-from typing import NamedTuple, NoReturn, Self
+from typing import NamedTuple, Self
 
 from icon4py.model.common.config import options as common_conf_opt
 from icon4py.model.common.coupling import coupler as cpl
@@ -155,6 +155,7 @@ class Coupling:
         return self._partners
 
     def __enter__(self) -> Self:
+        self._coupler.__enter__()
         return self
 
     def __exit__(
@@ -166,13 +167,6 @@ class Coupling:
         """
         Shut the coupling down after a run that ended normally, abort it after an exception.
 
-        Shutting down waits for every other process of the run; after an
-        exception on this process it would wait forever.
+        See `Coupler.__exit__`.
         """
-        if exc_value is None:
-            self._coupler.finalize()
-            return
-        self._abort(exc_value)
-
-    def _abort(self, error: BaseException) -> NoReturn:
-        self._coupler.abort(error)
+        self._coupler.__exit__(exc_type, exc_value, traceback)

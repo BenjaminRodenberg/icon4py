@@ -66,9 +66,9 @@ for what a component reads and writes (ADR 0004).
 - Arrays may live on the device (CuPy); YAC exchanges host arrays. A GPU implementation of YAC is planned
   ([YAC-dev#169][yac-gpu]) but not available at the time of writing.
 - An exception on one process does not end the other processes of the coupled run, which may be waiting for it in an
-  exchange, and a normal shutdown of the coupling (`finalize`) is collective and waits for all of them. After an
-  exception the coupling must therefore abort the whole run instead of shutting down; `Coupling.__exit__` does this (see
-  below).
+  exchange, and a normal shutdown of the coupling is collective and waits for all of them. After an exception the
+  coupling must therefore abort the whole run instead of shutting down. YAC's context manager (`with yac.YAC()`, YAC
+  3.22) does this, and `Coupling` delegates to it (see below).
 - Code must follow the placement rule of `CODING_GUIDELINES.md`: generic code in `model/common`, code naming model
   fields in the component that owns them.
 
@@ -173,8 +173,9 @@ class Coupler:
     def put(self, field: CouplingField, values: data_alloc.NDArray) -> bool: ...
     def get(self, field: CouplingField, values: data_alloc.NDArray) -> bool: ...
 
-    # end of run
-    def finalize(self) -> None: ...
+    # end of run: YAC's context manager, and an abort for errors outside the `with` block
+    def __enter__(self) -> Self: ...
+    def __exit__(self, exc_type, exc_value, traceback) -> None: ...
     def abort(self, error: BaseException) -> NoReturn: ...
 
     # checks for partners
@@ -203,8 +204,10 @@ with `data_alloc.as_numpy` and a transpose; `get` receives into a host buffer th
 `values`. The result of every put and get is reduced to "was anything exchanged" (`bool`), as in the YAC example and as
 ICON's `received_data`. A put past the end date (`OUT_OF_BOUND`) raises `CouplingError`.
 
-**Errors.** `CouplingError` is raised for configuration errors and never caught by the layer. `abort` logs the error
-with its traceback and calls `yac.abort`, which ends every process of the coupled run.
+**Errors.** `CouplingError` is raised for configuration errors and never caught by the layer. `Coupler.__exit__`
+forwards to YAC's context manager: after a block that ended normally, or through `sys.exit` with a success status, YAC
+cleans up; after any other exception it prints the traceback and ends every process of the coupled run. An error before
+the `with` block is entered goes to `abort`, which logs the traceback and calls `yac.abort`.
 
 ### 2. Basic coupling module (`icon4py.model.driver.coupling.coupling`)
 
@@ -244,7 +247,7 @@ class Coupling:
             )
             cpl.def_comp()
         except BaseException as error:
-            self._abort(error)
+            self._coupler.abort(error)  # not yet inside the `with` block
 
     @property
     def comm(self) -> mpi4py.MPI.Comm:
@@ -267,12 +270,13 @@ class Coupling:
             p.check()  # ~ construct_atmo_<partner>_coupling_finalize
         return self._partners
 
-    def __exit__(self, exc_type, exc_value, traceback) -> bool:
-        if exc_type is None:
-            self._coupler.finalize()  # waits for every process of the run
-        else:
-            self._abort(exc_value)  # ends every process of the run
-        return False
+    def __enter__(self) -> Self:
+        self._coupler.__enter__()
+        return self
+
+    def __exit__(self, exc_type, exc_value, traceback) -> None:
+        # YAC cleans up after a normal end and aborts the whole run after an exception
+        self._coupler.__exit__(exc_type, exc_value, traceback)
 ```
 
 `Partners` is a named tuple with one optional entry per partner. A partner the run does not have is `None`; the driver
@@ -460,12 +464,13 @@ coupling = ["icon4py-common[coupling]"]
   `Coupler` that records definitions and exchanges and returns scripted roles. A real exchange needs YAC, MPI and a
   second component to exchange with; the fake keeps these tests in the fast unit-test suite and running where the
   `coupling` extra is not installed. They check the order of the definition stages, which variables `Output` offers and
-  puts, that a partner component is registered before the atmosphere, that an exception aborts instead of finalising,
+  puts, that a partner component is registered before the atmosphere, that an exception aborts instead of cleaning up,
   and that switching on the ocean stub aborts the run.
 - **Unit tests** of `Coupler` check that importing it does not import `yac` and that a missing `yac` raises
   `CouplingError` naming the extra. With `yac` (skipped without it), the atmosphere and a consumer component run on one
   process on the same grid: they check the roles and metadata of fields, an exchange of a field with levels, and that a
-  put past the end of the run raises `CouplingError`.
+  put past the end of the run raises `CouplingError`. Another checks that `sys.exit(0)` inside the `with` block ends
+  normally instead of aborting.
 - **Integration test** (`test_coupled_driver.py`, skipped without `yac` or `mpirun`), also the example of a coupled run:
   one `mpirun` job runs the driver CLI on 2 ranks with the output partner and a small Python consumer on 1 rank, which
   defines the couple from `atmo_output` itself, as an output component does. The experiment is the analytic

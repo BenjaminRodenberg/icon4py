@@ -92,8 +92,15 @@ class FakeCoupler:
         self.puts[field.name] = np.asarray(values)
         return True
 
-    def finalize(self) -> None:
-        self.calls.append("finalize")
+    def __enter__(self) -> FakeCoupler:
+        return self
+
+    def __exit__(self, exc_type: Any, exc_value: BaseException | None, traceback: Any) -> None:
+        # as YAC's context manager: clean up after a normal end, abort after an exception
+        if exc_value is None:
+            self.calls.append("cleanup")
+        else:
+            self.abort(exc_value)
 
     def abort(self, error: BaseException) -> NoReturn:
         self.aborted = error
@@ -230,7 +237,7 @@ def test_coupling_runs_the_definition_stages_in_order(
         "define_post_sync",
         "enddef",
         "check",
-        "finalize",
+        "cleanup",
     ]
 
 
@@ -255,7 +262,7 @@ def test_coupling_aborts_instead_of_finalizing_after_an_exception(
         raise error
     fake = coupling_._coupler
     assert fake.aborted is error
-    assert "finalize" not in fake.calls
+    assert "cleanup" not in fake.calls
 
 
 def test_coupling_to_the_ocean_aborts_the_coupled_run(monkeypatch: pytest.MonkeyPatch) -> None:

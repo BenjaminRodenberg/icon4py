@@ -26,7 +26,8 @@ import datetime
 import json
 import logging
 import pathlib
-from typing import Any, NoReturn
+import types
+from typing import Any, NoReturn, Self
 
 import numpy as np
 
@@ -271,7 +272,7 @@ class Coupler:
         """
         host = data_alloc.as_numpy(values).reshape(self._num_cells, field.collection_size)
         action = field._handle.put(np.ascontiguousarray(host.T, dtype=np.float64))
-        if action == self._yac.Action.OUT_OF_BOUND:
+        if action.out_of_bound:
             # YAC only warns about this, and the warning is easily missed in a coupled run.
             raise CouplingError(
                 f"Field '{field.name}' was put past the end of the run; this component "
@@ -290,11 +291,8 @@ class Coupler:
             data_alloc.as_numpy(values).reshape(self._num_cells, field.collection_size).T,
             dtype=np.float64,
         )
-        received, action = field._handle.get(host)
-        if received is None or action in (
-            self._yac.Action.NONE,
-            self._yac.Action.OUT_OF_BOUND,
-        ):
+        received, _ = field._handle.get(host)
+        if received is None:
             return False
         array_ns = data_alloc.array_namespace(values)
         values[...] = array_ns.asarray(received.T.reshape(values.shape))  # type: ignore[index]  # NDArray declares no __setitem__
@@ -302,17 +300,30 @@ class Coupler:
 
     # -- end of run --
 
-    def finalize(self) -> None:
-        """Shut YAC down, after a run that ended normally."""
-        self._instance.cleanup()
+    def __enter__(self) -> Self:
+        return self
+
+    def __exit__(
+        self,
+        exc_type: type[BaseException] | None,
+        exc_value: BaseException | None,
+        traceback: types.TracebackType | None,
+    ) -> None:
+        """
+        End the coupling, as YAC's own context manager does.
+
+        After a block that ended normally, or through `sys.exit` with a success
+        status, YAC cleans up. After any other exception it prints the
+        traceback and ends every process of the coupled run: the others may be
+        waiting for this one in an exchange and would wait forever.
+        """
+        self._instance.__exit__(exc_type, exc_value, traceback)
 
     def abort(self, error: BaseException) -> NoReturn:
         """
-        End every process of the coupled run because of `error`.
+        End every process of the coupled run because of `error`, outside a `with` block.
 
-        Instead of `finalize`: the other processes may be waiting for this one
-        in an exchange or a collective call and would wait forever. YAC
-        reports the type and text of `error`; the traceback is logged here.
+        YAC reports the type and text of `error`; the traceback is logged here.
         """
         log.error("aborting the coupled run", exc_info=error)
         self._yac.abort(error)

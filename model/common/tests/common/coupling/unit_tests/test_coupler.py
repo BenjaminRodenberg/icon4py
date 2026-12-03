@@ -132,20 +132,19 @@ def coupled(tmp_path: pathlib.Path, grid_manager: gm.GridManager) -> Iterator[Co
     grid_name = f"icon_atmos_grid_{next(_GRID_NUMBERS)}"
     config_file = tmp_path / "coupling.yaml"
     config_file.write_text(_COUPLING_YAML.format(grid_name=grid_name))
-    coupler = cpl.Coupler("atmo", config_file)
-    coupler.predef_comp("consumer")
-    coupler.def_comp()
-    coupler.def_time(_START, _START + 2 * _STEP)
-    coupler.def_grid(
-        grid_name, grid_manager.grid, grid_manager.decomposition_info, grid_manager.coordinates
-    )
-    metadata = cpl.cf_metadata("air_density", "kg m-3", None)
-    source = coupler.def_field("air_density", _NUM_LEVELS, _STEP, metadata)
-    target = coupler.def_field("air_density", _NUM_LEVELS, _STEP, comp_name="consumer")
-    coupler.sync_def()
-    coupler.enddef()
-    yield Coupled(coupler, grid_name, source, target)
-    coupler.finalize()
+    with cpl.Coupler("atmo", config_file) as coupler:
+        coupler.predef_comp("consumer")
+        coupler.def_comp()
+        coupler.def_time(_START, _START + 2 * _STEP)
+        coupler.def_grid(
+            grid_name, grid_manager.grid, grid_manager.decomposition_info, grid_manager.coordinates
+        )
+        metadata = cpl.cf_metadata("air_density", "kg m-3", None)
+        source = coupler.def_field("air_density", _NUM_LEVELS, _STEP, metadata)
+        target = coupler.def_field("air_density", _NUM_LEVELS, _STEP, comp_name="consumer")
+        coupler.sync_def()
+        coupler.enddef()
+        yield Coupled(coupler, grid_name, source, target)
 
 
 def test_coupler_describes_the_roles_and_metadata_of_fields(coupled: Coupled) -> None:
@@ -182,3 +181,14 @@ def test_coupler_rejects_a_put_past_the_end_of_the_run(
         coupler.get(target, values)
     with pytest.raises(cpl.CouplingError, match="past the end of the run"):
         coupler.put(source, values)
+
+
+def test_coupler_ends_normally_on_a_successful_sys_exit(tmp_path: pathlib.Path) -> None:
+    """`sys.exit(0)` inside the block cleans up; any other exception would abort the process."""
+    pytest.importorskip("yac")
+    config_file = tmp_path / "coupling.yaml"
+    config_file.write_text("timestep_unit: second\ncalendar: proleptic-gregorian\n")
+    with pytest.raises(SystemExit) as exit_info, cpl.Coupler("atmo", config_file) as coupler:
+        coupler.def_comp()
+        sys.exit(0)
+    assert exit_info.value.code == 0
