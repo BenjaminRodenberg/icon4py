@@ -115,7 +115,8 @@ requires-python = ">=3.12"
 version = "0.5.0"
 
 [project.optional-dependencies]
-all = ["icon4py[distributed,fortran,io,testing,profiling]"]
+all = ["icon4py[coupling,distributed,fortran,io,testing,profiling]"]
+coupling = ["icon4py-common[coupling]"]
 cuda12 = ["icon4py-common[cuda12]"]
 cuda13 = ["icon4py-common[cuda13]"]
 distributed = ["icon4py-common[distributed]"]

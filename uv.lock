@@ -1893,9 +1893,9 @@ typing-distributed = [
 ]
 
 [package.metadata]
-provides-extras = ["all", "cuda12", "cuda13", "distributed", "fortran", "io", "profiling", "rocm7", "testing"]
+provides-extras = ["all", "coupling", "cuda12", "cuda13", "distributed", "fortran", "io", "profiling", "rocm7", "testing"]
 requires-dist = [
-  { name = "icon4py", extras = ["distributed", "fortran", "io", "testing", "profiling"], marker = "extra == 'all'" },
+  { name = "icon4py", extras = ["coupling", "distributed", "fortran", "io", "testing", "profiling"], marker = "extra == 'all'" },
   { name = "icon4py-atmosphere-diffusion", editable = "model/atmosphere/diffusion" },
   { name = "icon4py-atmosphere-dycore", editable = "model/atmosphere/dycore" },
   { name = "icon4py-atmosphere-microphysics", editable = "model/atmosphere/subgrid_scale_physics/microphysics" },
@@ -1906,6 +1906,7 @@ requires-dist = [
   { name = "icon4py-atmosphere-tracer-advection", editable = "model/atmosphere/tracer_advection" },
   { name = "icon4py-bindings", marker = "extra == 'fortran'", editable = "bindings" },
   { name = "icon4py-common", editable = "model/common" },
+  { name = "icon4py-common", extras = ["coupling"], marker = "extra == 'coupling'", editable = "model/common" },
   { name = "icon4py-common", extras = ["cuda12"], marker = "extra == 'cuda12'", editable = "model/common" },
   { name = "icon4py-common", extras = ["cuda13"], marker = "extra == 'cuda13'", editable = "model/common" },
   { name = "icon4py-common", extras = ["distributed"], marker = "extra == 'distributed'", editable = "model/common" },
@@ -2025,9 +2026,12 @@ typing-distributed = [
 [package.optional-dependencies]
 all = [
   { name = "icon4py-bindings" },
-  { name = "icon4py-common", extra = ["distributed", "io"] },
+  { name = "icon4py-common", extra = ["coupling", "distributed", "io"] },
   { name = "icon4py-testing" },
   { name = "viztracer" }
+]
+coupling = [
+  { name = "icon4py-common", extra = ["coupling"] }
 ]
 cuda12 = [
   { name = "icon4py-common", extra = ["cuda12"], marker = "extra == 'extra-7-icon4py-cuda12' or (extra == 'extra-7-icon4py-cuda13' and extra == 'extra-7-icon4py-rocm7')" }
@@ -2254,7 +2258,7 @@ source = { editable = "model/common" }
 version = "0.5.0"
 
 [package.metadata]
-provides-extras = ["all", "cuda12", "cuda13", "distributed", "io", "rocm7"]
+provides-extras = ["all", "coupling", "cuda12", "cuda13", "distributed", "io", "rocm7"]
 requires-dist = [
   { name = "array-api-compat", specifier = ">=1.13.0" },
   { name = "cartopy", marker = "extra == 'io'", specifier = ">=0.22.0" },
@@ -2270,7 +2274,8 @@ requires-dist = [
   { name = "gt4py", extras = ["cuda13"], marker = "extra == 'cuda13'" },
   { name = "gt4py", extras = ["rocm7"], marker = "extra == 'rocm7'" },
   { name = "holoviews", marker = "extra == 'io'", specifier = ">=1.16.0" },
-  { name = "icon4py-common", extras = ["distributed", "io"], marker = "extra == 'all'", editable = "model/common" },
+  { name = "icon4py-common", extras = ["coupling", "distributed", "io"], marker = "extra == 'all'", editable = "model/common" },
+  { name = "icon4py-common", extras = ["distributed"], marker = "extra == 'coupling'", editable = "model/common" },
   { name = "mpi4py", marker = "extra == 'distributed'", specifier = ">=3.1.5" },
   { name = "netcdf4", marker = "extra == 'io'", specifier = ">=1.6.1" },
   { name = "numpy", specifier = ">=1.23.3" },
@@ -2283,6 +2288,7 @@ requires-dist = [
   { name = "textual", specifier = ">=8.2.8" },
   { name = "uxarray", marker = "extra == 'io'", specifier = "==2024.3.0" },
   { name = "xarray", extras = ["complete"], marker = "extra == 'io'", specifier = ">=2024.10.0,<2026.4" },
+  { name = "yac", marker = "extra == 'coupling'", specifier = ">=3.21" },
   { name = "zarr", marker = "extra == 'io'", specifier = ">=3.0" }
 ]
 
@@ -2300,7 +2306,13 @@ all = [
   { name = "scikit-learn" },
   { name = "uxarray" },
   { name = "xarray", extra = ["complete"] },
+  { name = "yac" },
   { name = "zarr" }
+]
+coupling = [
+  { name = "ghex" },
+  { name = "mpi4py" },
+  { name = "yac" }
 ]
 cuda12 = [
   { name = "cupy-cuda12x" },
@@ -5931,6 +5943,23 @@ source = { registry = "https://pypi.org/simple" }
 version = "2026.3.0"
 wheels = [
   { url = "https://files.pythonhosted.org/packages/a8/a9/d23012099dc88ec69a29c6407b41d89681cb674c2043cd5b467c7e299c08/xyzservices-2026.3.0-py3-none-any.whl", hash = "sha256:503183d4b322bfebc3c50cdd21192aa3e81e36c5efbf9133d54ae82143e0576b", size = 94101, upload-time = "2026-03-30T14:42:24.608Z" }
+]
+
+[[package]]
+dependencies = [
+  { name = "numpy" }
+]
+name = "yac"
+sdist = { url = "https://files.pythonhosted.org/packages/53/f3/2de237be99ab29cd8e410d5c8471bf4f21940d717ca41796ea6ebe229c81/yac-3.21.0.tar.gz", hash = "sha256:d08266fd0105dcf2b1649dd780ed82f74f90847b3fc79cd1fbd381229af6d79d", size = 8233200, upload-time = "2026-08-25T16:36:41.182Z" }
+source = { registry = "https://pypi.org/simple" }
+version = "3.21.0"
+wheels = [
+  { url = "https://files.pythonhosted.org/packages/be/a1/ebf55d36de277b8d905d7b5c73d2e734fafef5e0c852476aa2ae7d7a4dff/yac-3.21.0-cp312-cp312-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl", hash = "sha256:e9f009342dae302183d33636a0414762db4ad0a1a4976930b31bc37568228a81", size = 12259642, upload-time = "2026-08-25T16:36:18.253Z" },
+  { url = "https://files.pythonhosted.org/packages/37/2d/403b4c14406d233accb972e0555533dae103d7b0d9cbf80efb6f5659da8b/yac-3.21.0-cp313-cp313-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl", hash = "sha256:8e1c6b75dc5d4cf11f339c12f318e9f742faf95a1ff1ede4576a83bedd297add", size = 12257614, upload-time = "2026-08-25T16:36:20.56Z" },
+  { url = "https://files.pythonhosted.org/packages/ff/30/5f1b137b55364e6e18df86295440e6868c1492a01ca562d28700ef4bab13/yac-3.21.0-cp314-cp314-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl", hash = "sha256:9be1ef578488e53cfba0cae7b9463e9983f4f97aef35027916d8042b30713f46", size = 12261495, upload-time = "2026-08-25T16:36:22.839Z" },
+  { url = "https://files.pythonhosted.org/packages/cc/27/bab909814bf8f96c8fba4b973aeddc42e2db9e92bdccb7b4f976fc0d31c7/yac-3.21.0-cp314-cp314t-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl", hash = "sha256:03d4d0fc43d7db20a18d450a204f4a939dcab69ac5e417f47f66e8876e2414d5", size = 12228767, upload-time = "2026-08-25T16:36:25.964Z" },
+  { url = "https://files.pythonhosted.org/packages/db/02/7647c53d7b8427f10fcf97ae897a95dc1ba26233c892ad11179c227ae3af/yac-3.21.0-cp315-cp315-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl", hash = "sha256:a4a5bca35e7f015fb9299ae73925a6556ccd6b02e21c32c06ac9562c62d6570f", size = 12260564, upload-time = "2026-08-25T16:36:28.558Z" },
+  { url = "https://files.pythonhosted.org/packages/d7/f1/c3cb377a0deec59e02605bfa429a16f7f5abe43b44929136bcb42c8e8824/yac-3.21.0-cp315-cp315t-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl", hash = "sha256:16636a729b56c5410d9cf161c3a6bf796b445ccd21777a1a37ce90c66c1490db", size = 12229928, upload-time = "2026-08-25T16:36:30.931Z" }
 ]
 
 [[package]]

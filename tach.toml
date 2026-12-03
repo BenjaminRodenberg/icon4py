@@ -26,6 +26,7 @@ exclude = [
     "configargparse",
     "cupy",
     "ghex",
+    "yac",
     "dace",
     "mpi4py",
     "netcdf4",

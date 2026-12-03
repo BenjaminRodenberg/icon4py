@@ -1,0 +1,65 @@
+name: ICON4Py Coupling Tests
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - main
+  pull_request:
+    branches:
+      - main
+    types: [opened, reopened, synchronize]
+  merge_group:
+
+env:
+  ICON4PY_TEST_DATA_PATH: "${{ github.workspace }}/testdata"
+  ICON4PY_ENABLE_GRID_DOWNLOAD: false
+  ICON4PY_ENABLE_TESTDATA_DOWNLOAD: false
+  PYTEST_ADDOPTS: "--durations=0"
+
+jobs:
+  test-coupling:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        python-version: ["3.12"]
+        backend: ["gtfn_cpu"]
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Install system dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install libboost-all-dev libopenmpi-dev openmpi-bin
+
+      - name: install uv
+        uses: astral-sh/setup-uv@v7
+        with:
+          version: "0.11.6"
+          enable-cache: false
+          cache-dependency-glob: "uv.lock"
+          python-version: ${{ matrix.python-version }}
+
+      - name: cache key
+        id: cache-key
+        run: |
+          echo "key=$(./scripts/python/validation_grid_utils.py cache-key)" >> $GITHUB_OUTPUT
+
+      - name: gridfile cache
+        id: grid-cache
+        uses: actions/cache@v6
+        with:
+          path: testdata/grids
+          key: ${{ steps.cache-key.outputs.key }}
+
+      - name: download grids
+        if: steps.grid-cache.outputs.cache-hit != 'true'
+        env:
+          ICON4PY_ENABLE_GRID_DOWNLOAD: true
+        run: |
+          ./scripts/python/validation_grid_utils.py download
+
+      - name: run nox session - coupling tests
+        shell: bash
+        run: |
+          uvx nox -s "test_coupling-${{matrix.python-version}}" -- --backend=${{ matrix.backend }}

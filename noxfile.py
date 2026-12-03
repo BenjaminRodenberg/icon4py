@@ -443,6 +443,28 @@ def test_model_mpi(
 
 
 @nox.session(python=SUPPORTED_PYTHON_VERSIONS, **_VENV_BACKEND_KWARG)
+def test_coupling(session: nox.Session) -> None:
+    """
+    Run the tests of the coupling layer with YAC.
+
+    Needs `mpirun` and the MPI library the installed `yac` is built against. The
+    coupling tests skip where `yac` cannot be imported; this session fails instead.
+    """
+    _install_session_venv(session, extras=["all"], groups=["test"])
+    session.run("python", "-c", "import yac")
+    tests_by_subpackage = {
+        "common": ["tests/common/coupling"],
+        "driver": [
+            "tests/driver/unit_tests/test_coupling.py",
+            "tests/driver/integration_tests/test_coupled_driver.py",
+        ],
+    }
+    for subpackage, tests in tests_by_subpackage.items():
+        with session.chdir(f"model/{subpackage}"):
+            session.run("pytest", "-sv", "--benchmark-disable", "-n0", *tests, *session.posargs)
+
+
+@nox.session(python=SUPPORTED_PYTHON_VERSIONS, **_VENV_BACKEND_KWARG)
 @nox.parametrize("selection", ["basic"])
 def test_testing(session: nox.Session, selection: ModelTestsSubset) -> None:
     session.notify(f"test_model-{session.python}(selection='{selection}', subpackage='testing')")

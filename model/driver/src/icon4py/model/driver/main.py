@@ -6,6 +6,7 @@
 # Please, refer to the LICENSE file in the root directory.
 # SPDX-License-Identifier: BSD-3-Clause
 
+import functools
 import logging
 import pathlib
 import sys
@@ -19,6 +20,7 @@ from icon4py.model.common.decomposition import (
     mpi_decomposition as mpi_decomp,
 )
 from icon4py.model.driver import config as driver_config, driver, driver_utils
+from icon4py.model.driver.coupling import coupling as driver_coupling
 
 
 log = logging.getLogger(__name__)
@@ -68,19 +70,49 @@ def main(
     The configuration, output included (its ``io`` section), is read from the YAML
     file at ``config_file_path``; the driver is initialized, an initial condition is
     generated, and the time integration is run.
-    """
 
-    process_props = decomposition_defs.get_process_properties(
-        decomposition_defs.get_runtype(with_mpi=mpi_decomp.mpi4py is not None)
+    A run with coupling partners (its ``coupling`` section) starts the coupling
+    first: the coupling decides which processes are the atmosphere, and the grid is
+    decomposed over them.
+    """
+    config = driver_config.read_experiment_config_from_yaml(config_file_path)
+    run = functools.partial(
+        _run,
+        config=config,
+        grid_file_path=grid_file_path,
+        icon4py_backend=icon4py_backend,
+        log_level=log_level,
+        print_distributed_debug_msg=print_distributed_debug_msg,
     )
+
+    if config.coupling is None or not config.coupling.is_coupled_run:
+        process_props = decomposition_defs.get_process_properties(
+            decomposition_defs.get_runtype(with_mpi=mpi_decomp.mpi4py is not None)
+        )
+        run(process_props=process_props, coupling=None)
+    else:
+        with driver_coupling.Coupling(config.coupling) as coupling:
+            process_props = decomposition_defs.get_process_properties(
+                decomposition_defs.get_runtype(with_mpi=True), comm_id=coupling.comm
+            )
+            run(process_props=process_props, coupling=coupling)
+
+
+def _run(
+    *,
+    config: driver_config.ExperimentConfig,
+    grid_file_path: pathlib.Path,
+    icon4py_backend: str,
+    log_level: str,
+    print_distributed_debug_msg: bool,
+    process_props: decomposition_defs.ProcessProperties,
+    coupling: driver_coupling.Coupling | None,
+) -> None:
     driver_utils.configure_logging(
         logging_level=log_level,
         print_distributed_debug_msg=print_distributed_debug_msg,
         process_props=process_props,
     )
-
-    config = driver_config.read_experiment_config_from_yaml(config_file_path)
-
     backend = model_options.customize_backend(
         program=None,
         backend=driver_utils.get_backend_from_name(icon4py_backend),
@@ -100,6 +132,7 @@ def main(
         grid_manager=grid_manager,
         process_props=process_props,
         backend=backend,
+        coupling=coupling,
     )
 
 

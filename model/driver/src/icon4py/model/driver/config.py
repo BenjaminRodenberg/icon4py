@@ -42,6 +42,7 @@ from icon4py.model.common.interpolation import interpolation_factory
 from icon4py.model.common.io import io as common_io
 from icon4py.model.common.metrics import metrics_factory
 from icon4py.model.common.utils.time_utils import relativetime_from_iso8601
+from icon4py.model.driver.coupling import coupling as driver_coupling
 
 
 log = logging.getLogger(__name__)
@@ -207,6 +208,15 @@ class ExperimentConfig(config_io.ConfigWithShared):
     tmx: tmx_config.TmxConfig | None = None
     #: The surface scheme: surface fluxes for tmx and, later, radiation; carried like `tmx`.
     surface: surface_config.SurfaceConfig | None = None
+    coupling: typing.Annotated[
+        driver_coupling.CouplingConfig | None,
+        common_conf_opt.ConfigOption(
+            description=(
+                "Coupling to other components through YAC (see "
+                "'icon4py.model.driver.coupling'); without it the run is standalone."
+            ),
+        ),
+    ] = None
 
     def __post_init__(self) -> None:
         if self.driver.diffuse_before_time_loop and not (

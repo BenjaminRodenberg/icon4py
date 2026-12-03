@@ -54,9 +54,11 @@ from icon4py.model.driver import (
     config as driver_config,
     driver_constants,
     driver_io,
+    driver_output_sources,
     driver_states,
     driver_utils,
 )
+from icon4py.model.driver.coupling import coupling as driver_coupling, partner
 
 
 log = logging.getLogger(__name__)
@@ -78,6 +80,7 @@ class Icon4pyDriver:
         io_monitor: common_io.IOMonitor | None = None,
         output_assembler: driver_io.OutputStateAssembler | None = None,
         tendencies: prescribed_tendencies.PrescribedTendencies | None = None,
+        partners: driver_coupling.Partners | None = None,
     ):
         if (io_monitor is None) != (output_assembler is None):
             raise ValueError(
@@ -102,6 +105,8 @@ class Icon4pyDriver:
             process_props, decomposition_info
         )
         self.tendencies = tendencies
+        #: the coupling partners of the run; all `None` in a standalone run
+        self.partners = partners if partners is not None else driver_coupling.Partners()
 
         driver_utils.display_driver_setup_in_log_file(
             config=self.config.driver,
@@ -188,6 +193,25 @@ class Icon4pyDriver:
         with self.timer_collection.timers[driver_states.DriverTimers.OUTPUT_STORE.value]:
             self.io_monitor.store(state_to_store, simulation_current_datetime)
 
+    def offered_variables(
+        self, prognostic_state: states.PrognosticState, tracer_state: states.TracerState
+    ) -> dict[str, field.Field]:
+        """The variables the model offers to coupling partners, by standard name."""
+        variables = {
+            **driver_output_sources.by_standard_name(prognostic_state),
+            **driver_output_sources.by_standard_name(tracer_state),
+        }
+        if self.granules.physics is not None:
+            variables.update(self.granules.physics.diagnostic_fields())
+        return variables
+
+    def _exchange_with_partners(
+        self, prognostic_state: states.PrognosticState, tracer_state: states.TracerState
+    ) -> None:
+        """Exchange with every coupling partner of the run, at the current model time."""
+        if self.partners.output is not None:
+            self.partners.output.send(self.offered_variables(prognostic_state, tracer_state))
+
     def time_integration(
         self,
         ds: driver_states.DriverStates,
@@ -219,6 +243,7 @@ class Icon4pyDriver:
                     diagnostic_state,
                     self.model_time_variables.simulation_current_datetime,
                 )
+            self._exchange_with_partners(prognostic_states.current, tracers.current)
 
             self._diffuse_before_time_loop(diffusion_diagnostic_state, prognostic_states.current)
 
@@ -273,6 +298,7 @@ class Icon4pyDriver:
                         diagnostic_state,
                         self.model_time_variables.simulation_current_datetime,
                     )
+                self._exchange_with_partners(prognostic_states.current, tracers.current)
             if self.io_monitor is not None:
                 self.io_monitor.report_timings()
         finally:
@@ -1102,7 +1128,14 @@ def run_driver(
     grid_manager: gm.GridManager,
     process_props: decomposition_defs.ProcessProperties,
     backend: gtx.typing.Backend | None,
+    coupling: driver_coupling.Coupling | None = None,
 ) -> tuple[driver_states.DriverStates, Icon4pyDriver]:
+    """
+    Initialize the driver and its states and run the time integration.
+
+    With `coupling`, the definition phase of the coupling runs once the states
+    exist, before the time loop.
+    """
     icon4py_driver = initialize_driver(
         config=config,
         grid_manager=grid_manager,
@@ -1111,5 +1144,20 @@ def run_driver(
     )
     allocator = model_backends.get_allocator(backend)
     ds = initialize_driver_states(icon4py_driver=icon4py_driver, allocator=allocator)
+    if coupling is not None:
+        time_variables = icon4py_driver.model_time_variables
+        icon4py_driver.partners = coupling.setup(
+            partner.Setup(
+                grid=grid_manager.grid,
+                decomposition_info=grid_manager.decomposition_info,
+                coordinates=grid_manager.coordinates,
+                start=time_variables.simulation_current_datetime,
+                end=time_variables.simulation_end_datetime,
+                timestep=icon4py_driver.config.driver.dtime,
+                offered_variables=icon4py_driver.offered_variables(
+                    ds.prognostics.current, ds.tracers.current
+                ),
+            )
+        )
     icon4py_driver.time_integration(ds)
     return ds, icon4py_driver
