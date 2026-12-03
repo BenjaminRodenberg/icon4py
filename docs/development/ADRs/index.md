@@ -22,6 +22,7 @@ Writing a new ADR is simple:
 - [0002: Configuration Classes](0002_configuration_classes.md)
 - [0003: Configuration IO](0003_configuration_io.md)
 - [0004: Typed States and Components](0004_typed_states_and_components.md)
+- [0005: Coupling Layer](0005_coupling_layer.md)
 
 ## Other References
 
