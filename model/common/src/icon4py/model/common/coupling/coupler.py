@@ -311,15 +311,12 @@ class Coupler:
         End every process of the coupled run because of `error`.
 
         Instead of `finalize`: the other processes may be waiting for this one
-        in an exchange or a collective call and would wait forever. Aborts
-        `MPI_COMM_WORLD`, as YAC's own abort handler does: the coupled run is
-        every component of the job, not only this one.
+        in an exchange or a collective call and would wait forever. YAC
+        reports the type and text of `error`; the traceback is logged here.
         """
-        from mpi4py import MPI  # noqa: PLC0415 [import-outside-top-level]
-
         log.error("aborting the coupled run", exc_info=error)
-        MPI.COMM_WORLD.Abort(1)
-        raise AssertionError("'MPI_Abort' returned.")  # pragma: no cover
+        self._yac.abort(error)
+        raise AssertionError("'yac.abort' returned.")  # pragma: no cover
 
     # -- checks for partners --
 

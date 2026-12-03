@@ -2288,7 +2288,7 @@ requires-dist = [
   { name = "textual", specifier = ">=8.2.8" },
   { name = "uxarray", marker = "extra == 'io'", specifier = "==2024.3.0" },
   { name = "xarray", extras = ["complete"], marker = "extra == 'io'", specifier = ">=2024.10.0,<2026.4" },
-  { name = "yac", marker = "extra == 'coupling'", specifier = ">=3.21" },
+  { name = "yac", marker = "extra == 'coupling'", specifier = ">=3.22" },
   { name = "zarr", marker = "extra == 'io'", specifier = ">=3.0" }
 ]
 
@@ -5950,16 +5950,16 @@ dependencies = [
   { name = "numpy" }
 ]
 name = "yac"
-sdist = { url = "https://files.pythonhosted.org/packages/53/f3/2de237be99ab29cd8e410d5c8471bf4f21940d717ca41796ea6ebe229c81/yac-3.21.0.tar.gz", hash = "sha256:d08266fd0105dcf2b1649dd780ed82f74f90847b3fc79cd1fbd381229af6d79d", size = 8233200, upload-time = "2026-08-25T16:36:41.182Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/d8/9b/7d5413c6fc75ad90846dc4c5ad5970dcd40a84cf242c80699f88401e883b/yac-3.22.0.tar.gz", hash = "sha256:86d8fe193e7b94e168363756cced6554a1675e93cd8157b92f57848ebe9cd63b", size = 8606708, upload-time = "2026-12-02T18:25:05.498Z" }
 source = { registry = "https://pypi.org/simple" }
-version = "3.21.0"
+version = "3.22.0"
 wheels = [
-  { url = "https://files.pythonhosted.org/packages/be/a1/ebf55d36de277b8d905d7b5c73d2e734fafef5e0c852476aa2ae7d7a4dff/yac-3.21.0-cp312-cp312-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl", hash = "sha256:e9f009342dae302183d33636a0414762db4ad0a1a4976930b31bc37568228a81", size = 12259642, upload-time = "2026-08-25T16:36:18.253Z" },
-  { url = "https://files.pythonhosted.org/packages/37/2d/403b4c14406d233accb972e0555533dae103d7b0d9cbf80efb6f5659da8b/yac-3.21.0-cp313-cp313-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl", hash = "sha256:8e1c6b75dc5d4cf11f339c12f318e9f742faf95a1ff1ede4576a83bedd297add", size = 12257614, upload-time = "2026-08-25T16:36:20.56Z" },
-  { url = "https://files.pythonhosted.org/packages/ff/30/5f1b137b55364e6e18df86295440e6868c1492a01ca562d28700ef4bab13/yac-3.21.0-cp314-cp314-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl", hash = "sha256:9be1ef578488e53cfba0cae7b9463e9983f4f97aef35027916d8042b30713f46", size = 12261495, upload-time = "2026-08-25T16:36:22.839Z" },
-  { url = "https://files.pythonhosted.org/packages/cc/27/bab909814bf8f96c8fba4b973aeddc42e2db9e92bdccb7b4f976fc0d31c7/yac-3.21.0-cp314-cp314t-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl", hash = "sha256:03d4d0fc43d7db20a18d450a204f4a939dcab69ac5e417f47f66e8876e2414d5", size = 12228767, upload-time = "2026-08-25T16:36:25.964Z" },
-  { url = "https://files.pythonhosted.org/packages/db/02/7647c53d7b8427f10fcf97ae897a95dc1ba26233c892ad11179c227ae3af/yac-3.21.0-cp315-cp315-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl", hash = "sha256:a4a5bca35e7f015fb9299ae73925a6556ccd6b02e21c32c06ac9562c62d6570f", size = 12260564, upload-time = "2026-08-25T16:36:28.558Z" },
-  { url = "https://files.pythonhosted.org/packages/d7/f1/c3cb377a0deec59e02605bfa429a16f7f5abe43b44929136bcb42c8e8824/yac-3.21.0-cp315-cp315t-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl", hash = "sha256:16636a729b56c5410d9cf161c3a6bf796b445ccd21777a1a37ce90c66c1490db", size = 12229928, upload-time = "2026-08-25T16:36:30.931Z" }
+  { url = "https://files.pythonhosted.org/packages/b5/5d/48db1795712507791315a4ffcf13978ad1d28fbefcefd60d5cf3882b21d2/yac-3.22.0-cp312-cp312-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl", hash = "sha256:0b3796458621fd082d7e4aef5710c57d3fc4888bec9cea77cf9e922b5aa418a1", size = 12610587, upload-time = "2026-12-02T18:24:50.554Z" },
+  { url = "https://files.pythonhosted.org/packages/19/5e/5ed6debe9be2ca0e457a9ef8eb8973b98dfb65f6853528c9f04c1dbadf5b/yac-3.22.0-cp313-cp313-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl", hash = "sha256:938c70d56fdfceb39d9dca5873d74033ed283e9401d09017117c63444e708a97", size = 12610847, upload-time = "2026-12-02T18:24:52.949Z" },
+  { url = "https://files.pythonhosted.org/packages/d0/4e/f88514c8eb6247cf670612749bb6ac71d5a25f8038980de3d80e5e11922d/yac-3.22.0-cp314-cp314-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl", hash = "sha256:93d956677e5e67eb3f4619c75fb4a7c0a5717c9f9ff77d928b82bfa26f401152", size = 12613525, upload-time = "2026-12-02T18:24:55.518Z" },
+  { url = "https://files.pythonhosted.org/packages/2e/9c/8888489b6f868618bff3e80d6b115c72e8c0e71c9702deb9cd56d27317a4/yac-3.22.0-cp314-cp314t-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl", hash = "sha256:a1cdaa6ae50ff538d86a2529511c2d506806ae80cf714e21f21e7c31b119d49a", size = 12588042, upload-time = "2026-12-02T18:24:57.683Z" },
+  { url = "https://files.pythonhosted.org/packages/7b/98/209b1d08c36245eb52bbe0efdca1d45231b99664f43dcd86a637ac8cac91/yac-3.22.0-cp315-cp315-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl", hash = "sha256:71f77000b064ab59e90d3b10ce10d00bab0f35b1ccfc8499fbdb323749c3b7ab", size = 12615415, upload-time = "2026-12-02T18:25:00.435Z" },
+  { url = "https://files.pythonhosted.org/packages/89/0a/8d2ac9e788aeac29b22cb08156cd1687c5258a19c8b48198ffe8869b1b8a/yac-3.22.0-cp315-cp315t-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl", hash = "sha256:939f94159079b29cf5f64e57cb3a2ed1a611049da267de9d394b9a3245595d94", size = 12587543, upload-time = "2026-12-02T18:25:02.856Z" }
 ]
 
 [[package]]

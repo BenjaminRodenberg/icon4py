@@ -203,8 +203,8 @@ with `data_alloc.as_numpy` and a transpose; `get` receives into a host buffer th
 `values`. The result of every put and get is reduced to "was anything exchanged" (`bool`), as in the YAC example and as
 ICON's `received_data`. A put past the end date (`OUT_OF_BOUND`) raises `CouplingError`.
 
-**Errors.** `CouplingError` is raised for configuration errors and never caught by the layer. `abort` logs the error and
-calls `MPI_Abort` on `MPI_COMM_WORLD`, as YAC's own abort handler does, which ends every process of the coupled run.
+**Errors.** `CouplingError` is raised for configuration errors and never caught by the layer. `abort` logs the error
+with its traceback and calls `yac.abort`, which ends every process of the coupled run.
 
 ### 2. Basic coupling module (`icon4py.model.driver.coupling.coupling`)
 
@@ -419,14 +419,14 @@ field names, the metadata JSON, the core mask on owned cells, and the names of t
 
 ### Dependencies
 
-`yac` is the YAC package on PyPI (`pip install yac`), version 3.21 or newer, which ships the Python bindings. It is an
+`yac` is the YAC package on PyPI (`pip install yac`), version 3.22 or newer, which ships the Python bindings. It is an
 optional dependency, declared as an extra:
 
 ```toml
 # model/common/pyproject.toml
 [project.optional-dependencies]
 all = ["icon4py-common[coupling,distributed,io]"]
-coupling = ["icon4py-common[distributed]", "yac>=3.21"]
+coupling = ["icon4py-common[distributed]", "yac>=3.22"]
 
 # pyproject.toml
 [project.optional-dependencies]
@@ -445,9 +445,10 @@ coupling = ["icon4py-common[coupling]"]
   - `yac` is listed under `[external] exclude` in `tach.toml`, like `ghex`.
   - Every test that needs it is skipped when it is not importable.
 - PyPI has `yac` wheels for Linux x86_64. They link the system's OpenMPI (`libmpi.so.40`) and load only where it is
-  installed. Elsewhere, aarch64 and MPICH-based systems included, `pip` builds the sdist (`pip install --no-binary yac yac` where a wheel exists but does not fit), which needs a C compiler, CMake and MPI, the same as `ghex` in
-  `distributed`. The wheels ship the Python bindings only; YAC's C and Fortran libraries still need a source build
-  where other components use them.
+  installed. Elsewhere, aarch64 and MPICH-based systems included, `pip` builds the sdist
+  (`pip install --no-binary yac yac` where a wheel exists but does not fit), which needs a C compiler, CMake and MPI,
+  the same as `ghex` in `distributed`. The wheels ship the Python bindings only; YAC's C and Fortran libraries still
+  need a source build where other components use them.
 - `model/common/coupling` depends on `common` only; `driver/coupling` on `common` and the driver. No change to the
   package graph.
 
@@ -458,20 +459,22 @@ coupling = ["icon4py-common[coupling]"]
 - **Unit tests** of the partners and of `Coupling` run against a `FakeCoupler`, a test double with the methods of
   `Coupler` that records definitions and exchanges and returns scripted roles. A real exchange needs YAC, MPI and a
   second component to exchange with; the fake keeps these tests in the fast unit-test suite and running where the
-  `coupling` extra is not installed. They check the order of the definition stages, which variables `Output` offers
-  and puts, that a partner component is registered before the atmosphere, that an exception aborts instead of
-  finalising, and that switching on the ocean stub aborts the run.
+  `coupling` extra is not installed. They check the order of the definition stages, which variables `Output` offers and
+  puts, that a partner component is registered before the atmosphere, that an exception aborts instead of finalising,
+  and that switching on the ocean stub aborts the run.
 - **Unit tests** of `Coupler` check that importing it does not import `yac` and that a missing `yac` raises
-  `CouplingError` naming the extra. With `yac` (skipped without it), the atmosphere and a consumer component run on
-  one process on the same grid: they check the roles and metadata of fields, an exchange of a field with levels, and
-  that a put past the end of the run raises `CouplingError`.
+  `CouplingError` naming the extra. With `yac` (skipped without it), the atmosphere and a consumer component run on one
+  process on the same grid: they check the roles and metadata of fields, an exchange of a field with levels, and that a
+  put past the end of the run raises `CouplingError`.
 - **Integration test** (`test_coupled_driver.py`, skipped without `yac` or `mpirun`), also the example of a coupled run:
-  one `mpirun` job runs the driver CLI on 2 ranks with the output partner and a small Python consumer on 1 rank,
-  which defines the couple from `atmo_output` itself, as an output component does. The experiment is the analytic
+  one `mpirun` job runs the driver CLI on 2 ranks with the output partner and a small Python consumer on 1 rank, which
+  defines the couple from `atmo_output` itself, as an output component does. The experiment is the analytic
   Jablonowski-Williamson state without a dynamical core on the R02B04 grid, so no experiment data is needed. The test
-  checks that the consumer receives `air_density` for the initial state and every step, with plausible values
-  everywhere on its grid. It launches its own `mpirun` job, so it is not an `mpi_tests` test. It is marked
-  `embedded_remap_error`: the embedded backend cannot compute a metric the driver sets up.
+  checks that the consumer receives `air_density` for the initial state and every step, with plausible values everywhere
+  on its grid. It launches its own `mpirun` job, so it is not an `mpi_tests` test. It is marked `embedded_remap_error`:
+  the embedded backend cannot compute a metric the driver sets up. A second run of the same job switches on the ocean
+  stub instead: the atmosphere raises while the consumer waits in YAC, and the test checks that the job ends with the
+  error instead of waiting.
 - **CI**: every test that needs `yac` skips where it cannot be imported, which includes an installed wheel without its
   OpenMPI. The `test_coupling` nox session runs the coupling tests and fails if `yac` cannot be imported. The GitHub
   workflow `icon4py-test-coupling.yml` runs it on `gtfn_cpu` with OpenMPI installed.
@@ -489,8 +492,8 @@ coupling = ["icon4py-common[coupling]"]
 - The driver's time loop gains one `if partners.x is not None` per partner and nothing else; granules and states are
   unchanged.
 - An ICON4Py atmosphere can take the place of Fortran ICON-A in an existing coupled setup, given the same field names
-  and the same `coupling.yaml`. Until ICON4Py has an ocean of its own, coupling to Fortran ICON-O is how ICON4Py runs
-  in an atmosphere-ocean setup; this needs the `Ocean` partner, which is still a stub.
+  and the same `coupling.yaml`. Until ICON4Py has an ocean of its own, coupling to Fortran ICON-O is how ICON4Py runs in
+  an atmosphere-ocean setup; this needs the `Ocean` partner, which is still a stub.
 - Coupling forces the order "coupling, then grid" in `main.py`. A coupled run cannot reuse a grid manager built before
   the coupling started.
 - On GPU every exchange copies through host memory. With exchanges at most once per time step on surface fields, this is
